@@ -1,0 +1,327 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype,xcolor,fancyhdr}
+\usepackage[margin=27mm,headheight=15pt]{geometry}
+\definecolor{sea}{HTML}{006260}
+\definecolor{ink}{HTML}{153756}
+\usepackage[colorlinks,linkcolor=ink,citecolor=sea,urlcolor=sea,pdftitle={Private-state distillation under limits of local protocols},pdfauthor={Grigory I. Rubtsov}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}Grigory I. Rubtsov}
+\fancyhead[R]{\small\color{ink}Private-state distillation under limits of local protocols}
+\fancyfoot[L]{\small\color{sea}Physics Commons \enspace / \enspace PC-266}
+\fancyfoot[R]{\thepage}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\newcommand{\id}[1]{{\small\color{sea}\texttt{\detokenize{#1}}}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\proj}[1]{|#1\rangle\langle #1|}
+\newcommand{\C}{\mathbb C}
+\newcommand{\R}{\mathbb R}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\ptr}{\mathrm{priv}}
+\newcommand{\secK}{\mathrm{sec}}
+\newcommand{\eps}{\varepsilon}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\small\color{sea} PHYSICS COMMONS \quad PC-266 \qquad 19 December 2026}\\[12pt]
+{\LARGE\bfseries\color{ink}Private-state distillation under limits\\[4pt] of local protocols}\\[8pt]
+{\large A Lean 4 verification of key-rate equivalence and one-bit lockability}\\[14pt]
+Grigory I. Rubtsov \quad \href{https://orcid.org/0000-0002-6106-2673}{\small 0000-0002-6106-2673}\\[3pt]
+{\small Institute for Nuclear Research of the Russian Academy of Sciences}
+\end{center}
+\begin{abstract}
+Can losing one classical bit reduce the distillable secret key by an unbounded amount?
+For the sources of Liu, Yu and Qiao we verify in Lean that the answer remains affirmative when the private-state output may be obtained by two specified limit operations on local protocols.
+We prove equality of three achievable-rate predicates for the residual source. They use finite public communication with a classical key, finite protocols with a coherent key and local shields, and private outputs allowing linked limits and a further closure.
+A finite-depth countably branching instrument admits a finite realization of its total channel.
+The proof keeps both shields and may change the public transcript.
+Consequently the verified equivalence concerns the private output of the limiting channel. Security of an arbitrary infinite transcript and an identification with every abstract definition of LOCC remain open in this formalization.
+\end{abstract}
+
+\section{Introduction}
+Problem PC-266 \cite{pc} asks about lockability under loss of a small local system, following the work of Horodecki et al.\ \cite{locking}.
+Liu, Yu and Qiao \cite{liu} give a family with simultaneous large losses of two-way distillable entanglement and secret key.
+An earlier Lean verification \cite{previous} treated a discrete model with almost-sure termination. A converging sequence of channels need not come with a stopping rule. Moreover, a reduced channel does not specify what an eavesdropper hears.
+Following Liu's suggestion \cite{comment}, we compare the full key and shield at a fixed block length before passing to rates.
+
+Write $s$ for a code list in the construction of \cite{liu}, $\Omega_s$ for the flagged input and $\rho_s$ for its reduction. We define the tests in Section~\ref{tests} and the allowed limits in Section~\ref{limits}.
+\begin{thm}[Rate equivalence, \id{three_rates}]\label{main}
+For every $k\ge0$, every list $s$ of pairs of binary columns of length $2k$ and every real $R$, the following predicates on $\rho_s$ are equivalent.
+\begin{enumerate}
+\item Finite local protocols achieve classical secret-key rate $R$.
+\item Finite local protocols achieve private-state rate $R$ uniformly over finite purifications.
+\item Private-state rate $R$ is achievable in the family $\mathcal O$ of Section~\ref{limits}.
+\end{enumerate}
+\end{thm}
+\noindent In each case the protocol may depend on the block length and accuracy.
+\newpage
+\begin{thm}[Loss of a flag, \id{operational_bound}]\label{loss}
+Let $k$ be a nonnegative integer, $d=2^k$ and $0<\theta<1$. There is a list $s$ of length $\lceil32k/\theta\rceil$ for which discarding one classical bit gives $\rho_s$ from $\Omega_s$ and the private-state capacities in nats per copy satisfy
+\[
+ K_{\op}(\Omega_s)=k\ln 2,\qquad K_{\op}(\rho_s)\le
+ U(d,\theta)=\frac{\tfrac13\ln(3d^2+3d+1)+\ln(1+1/d)}{1-\theta}.
+\]
+For each $0<f<1/3$ one can fix $\theta$ so that for all sufficiently large $k$ a list of this length gives loss greater than $fk$ bits per copy.
+\end{thm}
+The last statement follows from \id{operational_fraction}. Theorem~\ref{loss} transfers the bound of \cite{liu} to a precisely specified key criterion. The present work makes no additional assertion about entanglement distillation.
+
+\subsection{Prior work and scope}
+Horodecki et al.\ introduced private states in key distillation \cite{secure,paradigm}. Their Theorem~5 in \cite{paradigm} relates classical key and private-state protocols. Wilde, Tomamichel and Berta \cite{wilde} formulate the comparison using fidelity and develop the privacy test. Section~\ref{conversion} gives the two conversions used here, including their constants and the order of the purification quantifiers.
+
+Chitambar et al.\ \cite{chit} distinguish linked sequences of instruments from closure and prove finite-width realization for finite-round instruments with finitely many final outcomes. Cohen \cite{cohen} bounds the number of outcomes of each local measurement by the square of the channel's Kraus rank in his setting. Leung, Winter and Yu \cite{leung} obtain exact decompositions into protocols of bounded width. Section~\ref{finite} supplies a direct Lean proof for the total channel. Our target permits extra communication. Section~\ref{limits} details which parts of the instrument formulation in \cite{chit} enter the proof.
+
+For PC-266, Titov \cite{titov} and Rubtsov \cite{sector} obtained conditional results. Zhang and Cui studied shield size \cite{small} and obtained losses approaching one half of the initial rates in a different construction \cite{fraction}. Thus $1/3$ here describes the verified transfer for a particular construction. Section~\ref{application} identifies the precise dependence on \cite{previous}.
+
+Recent Lean developments include Lean-Quantum \cite{quantum} and Lean-QIT \cite{qit}, including formal LOCC definitions \cite{qitcode}. Our contribution is the machine-checked connection between a transcript-sensitive security test, coherent local outputs and limits of discrete instrument totals in this example. All theorems below use the definitions distributed with this paper. Comparisons to other definitions are bibliographic unless a Lean statement is specified.
+
+\newpage
+\section{Output tests and rates}\label{tests}
+All quantum spaces at a given node are finite dimensional. We use the amplitude convention $G(W)_{ij}=\sum_a\overline{W_{ia}}W_{ja}$. For states $M,N$ write $D(M,N)=\|M-N\|_1/2$. The predicate \id{Near} represents $D\le a$ by
+\[
+ M-N=G(B)-G(C),\qquad \Tr G(B)+\Tr G(C)\le 2a .
+\]
+The equivalence with the spectral test for valid states is proved in \id{Distance.lean}. It allows the same error convention for arrays and for classical blocks.
+
+\paragraph{Finite local protocols.}
+A \id{Run} starts with identity wires. At an internal node one party performs a binary measurement with complete local effects. Subsequent choices may depend on the public outcome. At a leaf both parties apply local isometries. Write $t$ for the history, $x,y$ for the key values in an alphabet of size $m>0$, $i,j$ for local memories of sizes $p,q$, and $a$ for Eve's index. A normalized array $W_{txyija}$ describes the output on a purified input. Each history has its own amplitude, with its probability already included.
+
+\paragraph{Classical security.}
+After measuring the keys, Eve's matrices $E_{txy}$ are obtained by tracing the memories in the corresponding blocks. The test \id{Secret} at error $\eps$ requires
+\[
+ V_t\ge0,\qquad \sum_t\Tr V_t=1,\qquad
+ \frac12\sum_{t,x,y}\|E_{txy}-\mathbf1_{x=y} V_t/m\|_1\le\eps
+\]
+for some $V_t$. Thus Eve sees $t$. The rate predicate uses \id{Approximates false} with an intermediate normalized output on the same history, keys and Eve space. Its Eve blocks must be within $\eps$ of the actual blocks and within $\eps$ of ideal blocks. This implies \id{Secret} at $2\eps$ by \id{approximate_pass}. Conversely one can use the actual output as intermediate (\id{as_approx}).
+
+\paragraph{Coherent security.}
+The matrix $M$ keeps both quantum keys and both shields, tracing out Eve and the public history. A private state $\gamma$ can be untwisted by a unitary controlled by $(x,y)$ on the joint shield to give
+\[
+ \proj{\Phi_m}\otimes S,\qquad
+ \ket{\Phi_m}=m^{-1/2}\sum_x\ket{x,x},\qquad S\ge0,\quad \Tr S=1 .
+\]
+The predicate \id{Pass} asks for such a witness with $D(M,\gamma)\le\eps$. Untwisting is a mathematical test. The protocol need not implement this joint unitary.
+
+\paragraph{Rates.}
+For each $u<R$ and $\eps>0$, there must exist $N$ such that every $n\ge N$ admits an output passing the appropriate test with $\ln m\ge nu$. Sizes may vary with $n$. Capacity is the supremum of these rates with zero adjoined. In \id{SecureRate xs false} one finite protocol must work for every finite purification, with witnesses allowed to depend on it. In \id{UniformRate} one protocol and one reduced matrix passing the test must work for all those purifications.
+
+\newpage
+\section{The finite protocol conversions}\label{conversion}
+\begin{lem}[Readout]\label{read}
+If the retained matrix passes the private test at $\delta^2$, $0<\delta<1$, the measured output satisfies the classical security test at $\delta$.
+\end{lem}
+\begin{proof}
+The Bell projector tensored with the shield identity, tested after untwisting, accepts the private witness with probability one. Its expectation on a Gram matrix lies between zero and the trace. Applying this to the two terms of the difference decomposition bounds the decrease in acceptance by $\delta^2$ (\id{Privacy.lean}).
+The controlled shield rotation leaves the conditional Eve blocks unchanged. Hence \id{bell_to_secret} applies to the rotated amplitudes and \id{read_secure} returns the measured bound. In this argument the purifying space contains a copy of the history. Compressing onto each history block gives the public security certificate (\id{reveal}). If an auxiliary environment has been retained on Eve's side, tracing it out preserves the certificate (\id{drop_secret}).
+\end{proof}
+
+\begin{lem}[Coherent realization, \id{uniform_reverse}]\label{reverse}
+Suppose a finite protocol with $r$ histories satisfies \id{Secret} at $\eps\ge0$ on a reference purification of dimension $e$. Changing only its terminal isometries gives local shield sizes $r(p+e)$ and $q+1$. Its reduced output passes the private test at $\sqrt{2\eps}$ for every finite purification of the same input.
+\end{lem}
+\begin{proof}
+In each block put $A=E_{txy}$ and $B=\mathbf1_{x=y}V_t/m$.
+The square-root estimate of Powers and Størmer \cite{powers} is proved in the decomposition form
+\[
+ A-B=P-Q,\quad P,Q\ge0
+ \quad\Longrightarrow\quad
+ \|\sqrt A-\sqrt B\|_2^2\le\Tr P+\Tr Q ,
+\]
+where the norm on the left is Hilbert--Schmidt. The proof in \id{Roots.lean} is internal. After zero padding, an isometry of row spans extends to a unitary even for singular blocks (\id{Align.lean}). Applying these alignments to actual and ideal amplitudes gives comparison amplitudes with total squared error at most $2\eps$ (\id{lift_one}).
+
+Alice stores the history locally while the public copy remains available to Eve. The joint shield controls can now use this local copy and the two keys. Untwisting the comparison amplitudes gives the Bell factor with a common shield (\id{shape_private}). The reduced distance is at most the amplitude error (\id{pure_distance}, \id{secret_to_private}). Only the padding and local copy enter the physical protocol (\id{protocol_reverse}).
+
+Finally, polarization recovers all inner products of the input amplitude rows from their squared norms (\id{same_ip}). Applying the same local maps therefore gives identical packed Gram matrices (\id{same_result}, \id{same_packed}). The reference dimension is chosen once. The resulting matrix and private witness work for every subsequent purification.
+\end{proof}
+\newpage
+\subsection{Errors and quantifiers}
+To obtain private error $a>0$, apply classical achievability at $a^2/4$. The two comparisons give $\eps\le a^2/2$, so Lemma~\ref{reverse} gives error at most $a$. For the converse choose $0<\delta<\min(1,a)$ and use Lemma~\ref{read} at private tolerance $\delta^2$. Neither conversion changes $m$ or $n$. This proves the first equivalence of Theorem~\ref{main} (\id{uniform_iff}). Coherent access to the local memories before measurement is essential in the construction.
+
+\paragraph{Trace norm conventions.}
+With full input norm bounded by $t$, the full output norm bound proved by \id{full_norm} is $2\sqrt t$. Equation (123) of \cite{paradigm} prints $\sqrt{2t}$ in the corresponding comparison. To distinguish the estimates, let $F$ denote root fidelity and $b$ full trace norm of the difference. The scalar inequalities in (13) and (127), using \cite{fuchs}, include
+\[
+ F>1-t/2,\qquad 1-F\le b/2,\qquad (b/2)^2\le1-F^2.
+\]
+The triple $(t,F,b)=(1/2,4/5,6/5)$ satisfies these relations with $b^2>2t$ (\id{scalar_gap}). This only shows that those scalar relations alone are insufficient for the smaller constant. It gives no counterexample involving a protocol. The rate proof uses the bound of Lemma~\ref{reverse}.
+
+\section{Finite realization of the total channel}\label{finite}
+\subsection{Instruments and local steps}
+A \id{Physical} instrument on input $I$ and output $O$ has countably many labels $z$ and a finite Kraus list per label. In conventional operator notation its data obey
+\[
+ \mathcal J_z(X)=\sum_i K_{zi}XK_{zi}^\dagger,\qquad
+ \sum_{z,i} K_{zi}^\dagger K_{zi}=1_I,\qquad
+ \sum_z\mathcal J_z(X)=\mathcal J_{\rm tot}(X).
+\]
+The last equality is supplied for every matrix. Infinite sums here and below are unconditional sums (\id{HasSum}). The code places the input index first. Positivity after amplification by any finite reference is proved for branches and totals in \id{kraus_cp} and \id{physical_total_cp}. Trace preservation is \id{physical_tp}.
+
+In a local step of an adaptive tree the sender's lists are jointly complete over the public outcomes. The receiver's conditional list is complete separately for each outcome. Either party can send. Lists in a local step are nonempty and finite, with lengths depending on the outcome. Intermediate local dimensions are fixed across outcomes of one node and can change at the next node. A zero Kraus operator is allowed. The depth has a finite bound, including across distinct continuations. At the leaves the two isometries output local keys and shields.
+
+\newpage
+\subsection{Two simultaneous constraints}
+Consider one node after its continuations have been realized by finite trees. For public outcome $z$, let $H_z$ be the sender's aggregate effect. Let $F_z$ be the table of the complete contribution of this outcome, including its continuation, on the original input matrix units. Thus
+\[
+ \sum_z H_z=1,\qquad \sum_z F_z=F .
+\]
+The table includes the cumulative local maps leading to this node. Matching the effects alone would give no control of $F$.
+The module \id{Coordinates.lean} identifies action on matrices with contraction against these tables and transports the summation identities.
+
+\begin{lem}[Simultaneous compression, \id{shrink_pair}]
+For two summable families in finite-dimensional real normed spaces on a common nonempty index set, there are a nonempty finite subset $S$ and positive weights $w_z$ on it preserving both sums.
+\end{lem}
+\begin{proof}
+Apply finite reweighting to $v_z=(H_z,F_z,\mathbf1_{z=z_0})$ for one fixed index $z_0$, viewing complex coordinates as real pairs. Here is the argument for reweighting. Choose a basis from the range for its span. The limit lies in this closed span. Take a finite partial sum containing representatives of the basis and so close to the limit that every basis coordinate of the residual has magnitude less than one. Add those coordinates to the unit weights on the representatives. This proves \id{finite_reweight}.
+
+Choose a representation of minimal support. If its vectors are dependent, choose a dependence with at least one positive coefficient. Subtract the dependence times the minimum ratio of weight to positive coefficient. All new weights are nonnegative and one vanishes. This contradicts minimality and proves the dimension bound in \id{bounded_reweight}. The last coordinate forces retention of $z_0$.
+\end{proof}
+The reweighting statement is a discrete instance of a positive cubature result, compare Bayer and Teichmann \cite{bayer}, Corollary~2. Put $c_z=\sqrt{w_z}$. Multiplying every sender Kraus matrix at $z$ by $c_z$ scales both the effect and the corresponding channel contribution by $w_z$. The receiver's conditional completeness is unchanged. In particular
+\[
+ \sum_{z\in S}c_z^2 H_z=1,\qquad
+ \sum_{z\in S}c_z^2 F_z=F .
+\]
+The code proves the scaling identities before joining the subtrees. The bound on the support concerns the vector space in this argument. It is not an optimized communication bound.
+
+\subsection{Records and recursion}
+A \id{Labelled} description assigns one label to a leaf. At a node, $z$ is the current outcome and $t$ a continuation label. For each $(z,t)$ the refined branch is the finite sum over the two local Kraus indices $i,j$ of the continuation branches. A deterministic function of $(z,t)$ gives the output label.
+\newpage
+Each internal record includes its unconditional summation identity, also for subnormalized branches. Summing first over $t$ and interchanging the finite local sums gives
+\[
+ \mathcal C_{\rm tot}(X)=
+ \sum_z\sum_{i,j}(\mathcal W_{zij})_{\rm tot}(X).
+\]
+Here $\mathcal W_{zij}$ already includes the path to that continuation.
+The grouping identity is \id{group_children}. Induction gives \id{forget_labels}, which yields the recursive description \id{Adaptive} of the total.
+
+\begin{thm}[Finite realization, \id{single_output_reduction}]\label{realize}
+Let a physical instrument from the prescribed input wires to local key and shield registers have a finite-depth \id{Labelled} realization. There is a finite tree with the same total map on every input matrix and the same output sizes $m,p,q$.
+\end{thm}
+\begin{proof}
+Induct on the depth of the adaptive description. A terminal pair of isometries gives a one-leaf tree. In the induction step select finite trees for the continuations. Apply simultaneous compression to their contributions. Scale the cumulative sender maps and join the finitely many leaf sets by a disjoint union (\id{Graft.lean}, \id{Assemble.lean}). For lists of Kraus matrices the local indices may be communicated and the continuation selected conditionally (\id{refine_round}). The finite sums over these indices reproduce the prescribed action. This gives \id{finite_rounds_compile} and hence the theorem by \id{forget_labels}. The resulting \id{Fine} tree admits a binary realization by \id{fine_run}.
+\end{proof}
+This argument may increase depth. It does not preserve every refined label. For comparison, Theorem~2 of \cite{chit} treats an instrument with finitely many output labels while preserving the round bound. Theorem~3 of \cite{cohen} and Theorems~4 and 8 of \cite{leung} address resource bounds beyond the equality of totals required here.
+
+\section{Linked limits and a further closure}\label{limits}
+At fixed block length fix input space $I$ and output partition
+$(\C^m\otimes\C^p):(\C^m\otimes\C^q)$. For two physical instruments with common labels $Z$, \id{StateTest} at tolerance $a$ requires
+\[
+ \frac12\sum_{z\in B}
+ \|(\mathrm{id}_r\otimes(\mathcal J_z-\mathcal P_z))(X)\|_1\le a
+\]
+for every finite $B\subseteq Z$ and every positive trace-one $X$ on reference and input, with $r=\max(1,\dim I)$. Convergence means that for each $a>0$ a single tail works for all these tests. The predicate uses all enumerations of the matrix basis. The lemma \id{state_stabilized} equates this to a homogeneous Gram test, including the zero-trace case. We use this state-based convention throughout.
+\newpage
+\subsection{The family used for the bound}
+Define $\mathcal O$ by the following choices of total map. The output used in the private test has no final classical instrument label.
+\begin{enumerate}
+\item A finite \id{Run} keeps the two shields.
+\item A physical instrument $\mathcal P$ admits a \id{PhysicalSequence}. There are physical instruments $\mathcal J_j$ with possibly varying labels, each total having a finite-depth adaptive realization. Consecutive records obey \id{LocalLink}. Each previous outcome selects a one-way product instrument on the fixed partition, followed by deterministic grouping. The link uses finite local Kraus lists per outcome and the same completeness equations. Its auxiliary outcome type has no separate countability hypothesis. For some further deterministic groupings of $\mathcal J_j$ to the labels of $\mathcal P$, the grouped instruments converge to $\mathcal P$ in \id{StateTest}.
+\item A physical instrument is a \id{StateLimit} of physical instruments with common labels whose totals are available by item 1 or 2. This last convergence uses the same test without the adjacent-link requirement.
+\end{enumerate}
+For the residual source \id{operational} permits any one finite purification at a block. For the flagged source \id{operationalFlag} uses the specified seed purification and the local input maps \id{readA}, \id{readB}. The local partition for the links includes both shields.
+A \id{LabelledSequence} requires a realization of every labelled stage. It implies item 2 (\id{labelled_physical}). Item 2 needs a realization only of each stage total.
+
+\subsection{Passage to finite outputs}
+Deterministic grouping preserves the total by summation over fibres (\id{groups_total}). In the stabilized test, embedding an input into a single reference coordinate and summing a finite set of output blocks bounds the difference of the partial totals. Passing to the unconditional sums gives the corresponding estimate on total outputs (\id{stabilized_total}).
+
+For item 2 select one sufficiently late stage. Realize its total exactly by the finite-depth argument. Thus for each $\eta>0$ there is one finite tree $T$ such that
+\[
+ D(T(G(W)),\mathcal P_{\rm tot}(G(W)))\le\eta
+ \qquad\text{for every }W\text{ with }\Tr G(W)=1 .
+\]
+This is \id{uniform_keep}, and \id{labelled_uniform} for labelled stages. The conclusion tests the total on unassisted inputs. In particular a private witness at error $a$ works at $a+\eta$ for the approximation (\id{physical_private_approx}).
+
+For item 3 the outer approximation and the approximation of the selected total can be taken at arbitrarily small positive tolerances. The formal proof uses \id{operational_inclusion} and the intermediate output closures. The upper comparison allows an auxiliary joint shield isometry and a partial trace. Such a joint operation is used only to enlarge the comparison family. Its readout bound follows from \id{drop_secret}. The lower inclusion \id{operational_keeps} uses actual retained outputs. Together with \id{retained_rate} these give \id{operational_rate}, completing Theorem~\ref{main}.
+
+\newpage
+\section{Application to PC-266}\label{application}
+\subsection{The input pair}
+We recall the encoding of \cite{liu,previous} to identify the inputs unambiguously.
+Write $s=((s_{j0},s_{j1}))_{j=1}^\ell$ with $s_{jc}\in\mathbb F_2^{2k}$.
+Put $Q=2^{2k}$ and $D_{\rm aux}=Q^2\,64^\ell$. For a Pauli label $h$ let $B_h$ be the projector onto the signed Bell vector with amplitudes \id{amp} divided by $\sqrt d$. On the auxiliary space let $P_h$ and $R_h$ be the row and column projectors. Then
+\[
+ \sigma_0=D_{\rm aux}^{-1}\sum_h B_h\otimes P_h,\qquad
+ \sigma_1=D_{\rm aux}^{-1}\sum_h B_h\otimes R_h,
+\]
+\[
+ \Omega_s=\tfrac12\sum_{c=0}^1\proj{c}\otimes\sigma_c,\qquad
+ \rho_s=\tfrac12(\sigma_0+\sigma_1).
+\]
+In the Lean representation \id{flagged} includes the probability of the displayed flag. Summing over that index gives \id{rho}.
+
+For completeness the auxiliary classical block $(a,b)$ consists of two $2k$-bit words. On three-bit strings use $L_0(z)=(0,z_1,z_2)$ and $L_1(z)=(z_3,0,0)$. The matrix on a pair of sites is
+\[
+ M_L(uv,u'v')=\mathbf1_{u\oplus v=u'\oplus v'}\,
+                \mathbf1_{u\oplus u'=L(u\oplus v)} .
+\]
+For $c=0$ use $w=a$, and for $c=1$ use $w=b$. The corresponding block of $P_h$ or $R_h$ is
+\[
+ \sum_{\substack{z\in\mathbb F_2^\ell\\
+          w\oplus\bigoplus_{j:z_j=1}s_{jc}=h}}
+ \bigotimes_{j=1}^{\ell}\frac{1+(-1)^{z_j}M_{L_c}}2 .
+\]
+Here $1$ denotes the identity. The definitions and checks of the encoding are imported from \cite{previous}.
+
+\subsection{Proof of Theorem~\ref{loss}}
+On the flagged source the exact finite decoder of \id{flagged_exact} supplies the lower bound for each block (\id{operational_decoder}). For the upper bound first pass through the output closure to a finite readout with error $1/2$. The rank estimate \id{size_bound} gives $m\le4d^n$ (\id{flag_size}). The additive $\ln4$ in $\ln m$ disappears in the rate bound. Together these give \id{operational_initial}.
+
+On the residual source, \id{tree_converse} from \cite{previous} supplies the code list and the collective converse. The step \id{closed_achievable} gives the finite measured witnesses needed for that converse. The resulting \id{private_bound} and the capacity equality of Theorem~\ref{main} give both assertions for the same list in \id{operational_bound}. Finally \id{operational_loss} transports the estimates \id{private_fraction} and \id{private_gap}, including unbounded loss in bits.
+\newpage
+\section{Verification and limits of the interpretation}
+The distribution contains the Lean 4.12.0 sources and a fixed mathlib revision. Five modules from \cite{previous} are included with checksums. Their proofs, including the decoder and converse, are compiled from source. The arguments in \cite{paradigm,chit,cohen,leung,bayer} serve as mathematical context. No such result is introduced as a Lean axiom.
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\hline
+Claim & Entry point in \id{lean/}\\ \hline
+Coherent lift and constants & \id{Equivalence.lean} \\
+Readout with public history & \id{Transcript.lean}, \id{Discard.lean}\\
+Finite positive reweighting & \id{audit/Compression.lean}\\
+Local compression and recursion & \id{stages/Node.lean}, \id{stages/Adaptive.lean}\\
+Labelled stages and uniform approximation & \id{stages/Records.lean}\\
+Limits and operational rates & \id{stages/Operational.lean}, \id{stages/Transfer.lean}\\
+Theorems 1 and 2 & \id{Main.lean}\\ \hline
+\end{tabular}
+\end{center}
+The script \id{check.sh} generates axiom reports for 226 local theorems in 44 modules. The allowed dependencies are \id{propext}, \id{Classical.choice} and \id{Quot.sound}. As a test of countable branching, \id{random_prefix} inserts outcomes with weights $2^{-j-1}$ for all $j\ge0$ before arbitrary local terminal isometries while preserving their total action.
+
+\paragraph{Comparison with LOCC.}
+Sections 2.1--2.2 of \cite{chit} motivate the record links and coarse grainings. The formal input here consists of explicit Kraus data, local trees and summation identities. We have not derived these witnesses from abstract membership in a class of completely positive maps. The test uses normalized positive inputs with a fixed reference size. An identification with a separately defined diamond norm is outside the proof. The old stopping model \cite{previous} and the present limit construction describe different protocol data. No general inclusion between these models is assumed.
+
+\section{Conclusion}
+Lean verifies equality of the three residual rate predicates for every code list, exact finite realization of the total of each labelled finite-depth protocol, and preservation of the key bound under the two specified limit operations. For each fixed $0<f<1/3$ and all sufficiently large $k$, a single list witnesses both a flagged capacity of $k$ bits per copy and a loss greater than $fk$ bits per copy.
+
+\section{Open questions}
+Can one derive the required local records directly from the abstract instrument definitions in \cite{chit}? Can a Lean reduction preserve all finite final labels and the round bound? Which additional conditions suffice to compare the secrecy of infinite public histories directly with the private-state criterion?
+
+\paragraph{Acknowledgments.} I thank Ao-Xiang Liu for the suggestion in \cite{comment}. OpenAI Codex assisted with the Lean proofs, literature search and preparation of the manuscript.
+
+\newpage
+\small
+\newcommand{\ax}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\issue}[1]{\href{https://github.com/OpenRSI-Foundation/physics-commons/issues/#1}{Physics Commons \##1}}
+\begin{thebibliography}{99}
+\setlength{\itemsep}{3pt}
+\bibitem{pc} Open Quantum Problems, \href{https://oqp.iqoqi.oeaw.ac.at/lockable-entanglement-measures/}{Lockable entanglement measures}, problem 25. OpenRSI Physics Commons, \href{https://openrsi.foundation/openrsi-physics/\#commons/p/PC-266}{PC-266}.
+\bibitem{locking} K. Horodecki, M. Horodecki, P. Horodecki and J. Oppenheim. Locking Entanglement with a Single Qubit. \href{https://doi.org/10.1103/PhysRevLett.94.200501}{Phys. Rev. Lett. 94, 200501 (2005)}.
+\bibitem{liu} A.-X. Liu, X.-H. Yu and C.-F. Qiao. Locking Two-Way Distillable Entanglement and the Secret Key Rate with One Classical Bit. \ax{2612.26590v1}, Theorem 1.
+\bibitem{previous} G. I. Rubtsov. Lean verification of simultaneous one-bit lockability for discrete stopping protocols. \issue{2634}. \href{https://github.com/rgbeast/pc266-lockability-lean/tree/2dc40a0eeaaaa740731f917d4094b74657260084}{Source revision 2dc40a0}.
+\bibitem{comment} GLiuax. \href{https://github.com/OpenRSI-Foundation/physics-commons/issues/923\#issuecomment-7848243848}{Comment on fixed-block approximation of key and shield}, Physics Commons \#923.
+\bibitem{secure} K. Horodecki, M. Horodecki, P. Horodecki and J. Oppenheim. Secure key from bound entanglement. \ax{quant-ph/0309110}.
+\bibitem{paradigm} K. Horodecki, M. Horodecki, P. Horodecki and J. Oppenheim. General paradigm for distilling classical key from quantum states. \ax{quant-ph/0506189v2}, Section IX.C, Theorem 5 and Eqs.~(13), (123), (127).
+\bibitem{wilde} M. M. Wilde, M. Tomamichel and M. Berta. Converse bounds for private communication over quantum channels. \ax{1602.08898}, Sections 2.4 and 4.2.
+\bibitem{chit} E. Chitambar, D. Leung, L. Man\v{c}inska, M. Ozols and A. Winter. Everything You Always Wanted to Know About LOCC (But Were Afraid to Ask). \ax{1210.4583v2}, Sections 2.1--2.2, Theorem 2 and Appendix A.
+\bibitem{cohen} S. M. Cohen. Strong bounds on required resources for quantum channels by local operations and classical communication. \ax{1904.10980}, Theorem 3.
+\bibitem{leung} D. Leung, A. Winter and N. Yu. LOCC protocols with bounded width per round optimize convex functions. \ax{1904.10985}, Theorems 4 and 8.
+\bibitem{titov} D. Titov. Exact loss of distillable entanglement and key under an arbitrary local shield channel for reverse-hashing-saturating states. \issue{133}.
+\bibitem{sector} G. I. Rubtsov. Sharp $S(1)$ bound for rank-two projections and a conditional sector dimension bound. \issue{923}.
+\bibitem{small} X. Zhang and Z. Cui. One classical bit locks both rates with smaller shields via simultaneous eight-element field measurements. \issue{2360}.
+\bibitem{fraction} X. Zhang and Z. Cui. One classical bit can lock any fraction below half of both two-way distillation rates at once. \issue{3251}.
+\bibitem{quantum} K. Kasaura et al. Lean-Quantum: Toward AI-Assisted Formalization of Quantum Information. \ax{2607.05492}.
+\bibitem{qit} C. Zhu et al. Lean-QIT: Towards a Formal Infrastructure for Quantum Information Theory. \ax{2607.09632}.
+\bibitem{qitcode} QuAIR. \href{https://github.com/QuAIR/Lean-QIT/blob/8a931d4bda61ba503cfc0728704cfef5dedf2cff/QIT/Protocols/LOCC.lean}{Lean-QIT, QIT/Protocols/LOCC.lean}, revision 8a931d4.
+\bibitem{powers} R. T. Powers and E. St{\o}rmer. Free states of the canonical anticommutation relations. \href{https://doi.org/10.1007/BF01645492}{Commun. Math. Phys. 16, 1--33 (1970)}.
+\bibitem{fuchs} C. A. Fuchs and J. van de Graaf. Cryptographic distinguishability measures for quantum-mechanical states. \ax{quant-ph/9712042}.
+\bibitem{bayer} C. Bayer and J. Teichmann. The proof of Tchakaloff's theorem. \ax{math/0502473v2}, Corollary 2.
+\end{thebibliography}
+\end{document}

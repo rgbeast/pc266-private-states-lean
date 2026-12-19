@@ -1,0 +1,4 @@
+lean/build/
+lean/.lake/
+lean/lake-manifest.json
+paper/build/
